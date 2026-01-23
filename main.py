@@ -267,7 +267,7 @@ if __name__ == "__main__":
     parser.add_argument('--early_stop_min_delta', type=float, default=0.02, help='Control accuracy descent幅度')
 
     parser.add_argument('--lambda_1', type=float, default=1, help='Coefficient for loss_aug')
-    parser.add_argument('--lambda_2', type=float, default=1e-5, help='Coefficient for loss_norm')
+    parser.add_argument('--lambda_2', type=float, default=1e-3, help='Coefficient for loss_norm')
     parser.add_argument('--alpha', type=float, default=5, help='A prompt sigmoid sensitivity coefficient')
     parser.add_argument('--add_ratio', type=float, default=0.5, help='Edge addition ratio for A prompt')
     parser.add_argument('--remove_ratio', type=float, default=0.5, help='Edge removal ratio for A prompt')

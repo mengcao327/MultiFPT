@@ -14,7 +14,7 @@ Experiments on real-world datasets demonstrate that MultiFPT significantly impro
 
 ## Run experiments
 
-`python main.py --dataset nba --model MultiFPT --add_ratio 0.5 --remove_ratio 0.5 --lambda_1 1  --lambda_fair 50 --hsic_compute gaussian_union --pretrained_gnn gcn`
+`python main.py --dataset nba --model MultiFPT`
 
 ## Acknowledgement
 Our code is developed based on [PyGDebias](https://github.com/yushundong/PyGDebias) library.
