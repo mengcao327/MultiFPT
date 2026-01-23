@@ -128,10 +128,6 @@ def main(args):
             hidden_dim=args.hidden_dim
         ).to(device)
 
-        # Calculate number of trainable parameters
-        trainable_params = count_trainable_parameters(model)
-        print(f"Number of trainable parameters: {trainable_params}")
-
         start_time = time.time()
         epoch_times = []
         model, epoch_times = model.fit(
@@ -148,14 +144,6 @@ def main(args):
 
         train_time = time.time() - start_time
         all_train_times.append(train_time)
-
-        if epoch_times:
-            avg_epoch_time = sum(epoch_times) / len(epoch_times)
-        else:
-            # Estimate using total time divided by number of epochs if no per-epoch times recorded
-            avg_epoch_time = train_time / args.epochs
-        print(f"Training completed, time elapsed: {train_time:.2f}s, average epoch time: {avg_epoch_time:.4f}s")
-
         test_results = model.test(
             x=data.x,
             edge_index=data.edge_index,
@@ -181,8 +169,6 @@ def main(args):
             'AUCROC': test_results['AUCROC'],
             'F1': test_results['F1'],
             'train_time': train_time,
-            'trainable_params': trainable_params,  # Added: number of trainable parameters
-            'avg_epoch_time': avg_epoch_time  # Added: average time per epoch
         }
 
         mean_SP_all = 0
@@ -203,13 +189,6 @@ def main(args):
             for i, sens_pair in enumerate(test_results['cross_sens_pairs']):
                 a, b = sens_pair
                 pair_key = f"cross_{a}_{b}"
-
-                # Store group metrics
-                group_metrics = test_results['cross_group_metrics'][i]
-                for group_id, metrics in group_metrics.items():
-                    run_result[f'{pair_key}_group_{group_id}_PR'] = metrics['PR']
-                    run_result[f'{pair_key}_group_{group_id}_TPR'] = metrics['TPR']
-                    run_result[f'{pair_key}_group_{group_id}_size'] = metrics['size']
 
                 # Store DP differences
                 dp_metrics = test_results['cross_dp_metrics'][i]
@@ -235,11 +214,9 @@ def main(args):
     results_df = pd.DataFrame(all_results)
     summary_df = results_df.describe().loc[['mean', 'std']]
 
-    # Print results instead of saving to CSV
-    print("\n===== Full Experiment Results =====")
-    print(results_df)
+    # Print results
     print("\n===== Summary Statistics =====")
-    print(summary_df)
+    print(summary_df.T)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="MultiFPT method")
@@ -263,7 +240,7 @@ if __name__ == "__main__":
     # Pre-trained GNN settings
     parser.add_argument('--pretrained_gnn', type=str,
                         default='gcn',
-                        choices=['gcn', 'gat', 'gin', 'sage', 'jk'],
+                        choices=['gcn', 'gat', 'gin', 'sage'],
                         help='Type of pre-trained GNN')
     parser.add_argument('--pretrain_method', type=str,
                         default='infomax',
@@ -277,7 +254,7 @@ if __name__ == "__main__":
                         default='GPF+',
                         choices=['GPF', 'GPF+'],
                         help='Type of prompt')
-    parser.add_argument('--num_prompts', type=int, default=1, help='Number of prompts')
+    parser.add_argument('--num_prompts', type=int, default=10, help='Number of prompts')
     parser.add_argument('--adapter_reduction', type=int, default=4, help='Adapter reduction factor')
 
     # Training parameters

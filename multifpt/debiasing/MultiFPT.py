@@ -459,7 +459,4 @@ class MultiFPT(nn.Module):
             sens_pairs=zip(self.args.sens_a, self.args.sens_b) if hasattr(self.args, 'sens_a') else None
         )
 
-        # Add embedding vectors to results
-        metrics['embeddings'] = emb.cpu().numpy()
-
         return metrics

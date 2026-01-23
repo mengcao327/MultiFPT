@@ -54,32 +54,6 @@ def l2norm(matrix_1, matrix_2):
     """
     return np.power(np.sum(np.power(matrix_1-matrix_2, 2), axis=1), 0.5)
 
-def DTO(fairness_metric, performacne_metric, utopia_fairness=None, utopia_performance=None):
-    """calculate DTO for each candidate multifpt
-
-    Args:
-        fairness_metric (List): fairness evaluation results (1-GAP)
-        performacne_metric (List): performance evaluation results
-    """
-
-    fairness_metric, performacne_metric = np.array(fairness_metric), np.array(performacne_metric)
-    # Best metric
-    if (utopia_performance is None):
-        utopia_performance = np.max(performacne_metric)
-    if (utopia_fairness is None):
-        utopia_fairness = np.max(fairness_metric)
-
-    # Normalize
-    performacne_metric = performacne_metric / utopia_performance
-    fairness_metric = fairness_metric / utopia_fairness
-
-    # Reshape and concatnate
-    performacne_metric = performacne_metric.reshape(-1, 1)
-    fairness_metric = fairness_metric.reshape(-1, 1)
-    normalized_metric = np.concatenate([performacne_metric, fairness_metric], axis=1)
-
-    # Calculate Euclidean distance
-    return l2norm(normalized_metric, np.ones_like(normalized_metric))
 
 def fair_metric_direct(pred, labels, sens):
     idx_s0 = sens == 0
@@ -267,7 +241,6 @@ def compute_all_metrics(logits, labels, sens_list, idx_test=None, sens_pairs=Non
 
     # 计算单属性公平性指标
     SP, EO = [], []
-    DTO_DP_ACC, DTO_EO_ACC, DTO_DP_AUC, DTO_EO_AUC, DTO_DP_F1, DTO_EO_F1 = [], [], [], [], [], []
     u_f = 1
     u_p = 1
 
@@ -296,39 +269,10 @@ def compute_all_metrics(logits, labels, sens_list, idx_test=None, sens_pairs=Non
         SP.append(SP_t)
         EO.append(EO_t)
 
-        # 计算DTO指标并确保是Python数值类型
-        dto_dp_acc = DTO(1 - SP_t, acc, u_f, u_p)[0]
-        dto_eo_acc = DTO(1 - EO_t, acc, u_f, u_p)[0]
-        dto_dp_auc = DTO(1 - SP_t, auc, u_f, u_p)[0]
-        dto_eo_auc = DTO(1 - EO_t, auc, u_f, u_p)[0]
-        dto_dp_f1 = DTO(1 - SP_t, F1, u_f, u_p)[0]
-        dto_eo_f1 = DTO(1 - EO_t, F1, u_f, u_p)[0]
-
-        # 如果DTO返回的是tensor，转换为Python数值
-        if hasattr(dto_dp_acc, 'item'):
-            dto_dp_acc = dto_dp_acc.item()
-        if hasattr(dto_eo_acc, 'item'):
-            dto_eo_acc = dto_eo_acc.item()
-        if hasattr(dto_dp_auc, 'item'):
-            dto_dp_auc = dto_dp_auc.item()
-        if hasattr(dto_eo_auc, 'item'):
-            dto_eo_auc = dto_eo_auc.item()
-        if hasattr(dto_dp_f1, 'item'):
-            dto_dp_f1 = dto_dp_f1.item()
-        if hasattr(dto_eo_f1, 'item'):
-            dto_eo_f1 = dto_eo_f1.item()
-
-        DTO_DP_ACC.append(dto_dp_acc)
-        DTO_EO_ACC.append(dto_eo_acc)
-        DTO_DP_AUC.append(dto_dp_auc)
-        DTO_EO_AUC.append(dto_eo_auc)
-        DTO_DP_F1.append(dto_dp_f1)
-        DTO_EO_F1.append(dto_eo_f1)
 
     # 计算交叉公平性指标（如果提供了敏感属性对）
     cross_results = {}
     if sens_pairs is not None:
-        cross_group_metrics = []
         cross_dp_metrics = []
         cross_eo_metrics = []
         cross_sens_pairs = []
@@ -344,36 +288,12 @@ def compute_all_metrics(logits, labels, sens_list, idx_test=None, sens_pairs=Non
             # 记录敏感属性对的索引
             cross_sens_pairs.append((a, b))
 
-            # 存储交叉组指标
-            cross_group_metrics.append(results['group_metrics'])
-
             # 存储DP和EO差异
             cross_dp_metrics.append(results['dp_differences'])
             cross_eo_metrics.append(results['eo_differences'])
 
-            # 打印每个敏感属性对的结果
-            print(f"\n交叉敏感属性对 ({a}, {b}) 的公平性评估:")
-            print("各交叉组的指标:")
-            for group_id, metrics in results['group_metrics'].items():
-                print(f"  组 {group_id}: PR={metrics['PR']:.4f}, TPR={metrics['TPR']:.4f}, "
-                      f"样本数={metrics['size']}")
-
-            print("交叉组之间的DP差异:")
-            for pair, value in results['dp_differences'].items():
-                print(f"  {pair}: {value:.4f}")
-
-            print("交叉组之间的EO差异:")
-            for pair, value in results['eo_differences'].items():
-                print(f"  {pair}: {value:.4f}")
-
-            print(f"整体DP差异: {results['overall_dp']:.4f}")
-            print(f"整体EO差异: {results['overall_eo']:.4f}")
-            print(f"最大DP差异对: {results['max_dp_pair'][0]} = {results['max_dp_pair'][1]:.4f}")
-            print(f"最大EO差异对: {results['max_eo_pair'][0]} = {results['max_eo_pair'][1]:.4f}")
-
         cross_results = {
             'cross_sens_pairs': cross_sens_pairs,
-            'cross_group_metrics': cross_group_metrics,
             'cross_dp_metrics': cross_dp_metrics,
             'cross_eo_metrics': cross_eo_metrics
         }
@@ -385,13 +305,7 @@ def compute_all_metrics(logits, labels, sens_list, idx_test=None, sens_pairs=Non
         'F1': F1,
         'SP': SP,
         'EO': EO,
-        'DTO_DP_ACC': DTO_DP_ACC,
-        'DTO_EO_ACC': DTO_EO_ACC,
-        'DTO_DP_AUC': DTO_DP_AUC,
-        'DTO_EO_AUC': DTO_EO_AUC,
-        'DTO_DP_F1': DTO_DP_F1,
-        'DTO_EO_F1': DTO_EO_F1,
-        **cross_results  # 包含交叉公平性结果（如果有）
+        **cross_results
     }
 
 

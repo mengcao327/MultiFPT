@@ -24,7 +24,7 @@ import time
 # import argparse
 import numpy as np
 import scipy.sparse as sp
-from ..metrics.metrics import DTO,compute_all_metrics
+from ..metrics.metrics import compute_all_metrics
 
 class SimpleNN(nn.Module):
     def __init__(self, input_dim):
@@ -602,70 +602,7 @@ class GNN(torch.nn.Module):
         metrics['embeddings'] = emb.detach().cpu().numpy()
 
         return metrics
-        '''
-        F1 = f1_score(labels[idx_test], output_preds)
-        ACC = accuracy_score(
-            labels[idx_test],
-            output_preds,
-        )
-        try:
-            AUCROC = roc_auc_score(labels[idx_test], output_logits[idx_test])
-        except:
-            AUCROC = "nan"
 
-        # 使用第一个敏感属性计算组内指标（保持与原来兼容）
-        ACC_sens0, AUCROC_sens0, F1_sens0, ACC_sens1, AUCROC_sens1, F1_sens1 = self.predict_sens_group(output_preds, idx_test, self.sens_list[0])
-
-
-        SP_list, EO_list, RB_list =[], [], []
-        DTO_DP_ACC, DTO_EO_ACC, DTO_DP_AUC, DTO_EO_AUC, DTO_DP_F1, DTO_EO_F1 = [], [], [], [], [], []
-        u_f = 1
-        u_p = 1
-        for sens_attr in self.sens_list:
-            # 计算SP和EO
-            sp, eo = self.fair_metric_single(output_preds, labels[idx_test], sens_attr[idx_test].detach().cpu().numpy())
-            # 计算RB
-            rb = self.calculate_RB(emb, sens_attr, idx_test)
-
-            SP_list.append(sp)
-            EO_list.append(eo)
-            RB_list.append(rb)
-            # # 计算DTO
-            DTO_DP_ACC.append(DTO(1-sp, ACC, u_f, u_p)[0])
-            DTO_EO_ACC.append(DTO(1-eo, ACC, u_f, u_p)[0])
-            DTO_DP_AUC.append(DTO(1-sp, AUCROC, u_f, u_p)[0])
-            DTO_EO_AUC.append(DTO(1-eo, AUCROC, u_f, u_p)[0])
-            DTO_DP_F1.append(DTO(1-sp, F1, u_f, u_p)[0])
-            DTO_EO_F1.append(DTO(1-eo, F1, u_f, u_p)[0])
-        # ACC_sens0, AUCROC_sens0, F1_sens0, ACC_sens1, AUCROC_sens1, F1_sens1 = (
-        #     self.predict_sens_group(output_preds, idx_test)
-        # )
-
-        # SP, EO = self.fair_metric(
-        #     output_preds,
-        #     self.labels[idx_test].detach().cpu().numpy(),
-        #     self.sens[idx_test].detach().cpu().numpy(),
-        # )
-
-        return (
-            ACC,
-            AUCROC,
-            F1,
-            ACC_sens0,
-            AUCROC_sens0,
-            F1_sens0,
-            ACC_sens1,
-            AUCROC_sens1,
-            F1_sens1,
-            # SP,
-            # EO,
-            SP_list,  # 多敏感属性的SP列表
-            EO_list,  # 多敏感属性的EO列表
-            RB_list,  # 多敏感属性的RB列表
-            DTO_DP_ACC, DTO_EO_ACC, DTO_DP_AUC, DTO_EO_AUC, DTO_DP_F1, DTO_EO_F1,
-            emb  # 节点嵌入
-        )
-'''
     def calculate_RB(self, h, sens, idx_test):
         """
         计算单个敏感属性的RB指标
